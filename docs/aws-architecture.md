@@ -1,6 +1,6 @@
 # Neo4j Virtual Graph on AWS: Architecture
 
-An Iceberg table in Amazon S3 holds accounts, merchants, and transfers as rows. The question "which accounts sit three transfers from a flagged account" is a chain of self-joins in SQL and one path pattern in Cypher. The usual way to run Cypher on that data is to copy the rows into a graph store. The copy adds a pipeline, a second version of the data, and a window where the graph is stale.
+Iceberg tables in Amazon S3 Tables hold accounts, merchants, and transfers as rows. Amazon S3 Tables stores those tables in table buckets, which are not regular S3 buckets. The question "which accounts sit three transfers from a flagged account" is a chain of self-joins in SQL and one path pattern in Cypher. The usual way to run Cypher on that data is to copy the rows into a graph store. The copy adds a pipeline, a second version of the data, and a window where the graph is stale.
 
 Neo4j Virtual Graph removes the copy. A mapping declares which tables are nodes and which are relationships. Each Cypher query is translated to SQL, executed against the lakehouse, and returned as graph results. On AWS, the execution engine is DuckDB embedded in the Virtual Graph instance, and it reads Iceberg tables from an Amazon S3 table bucket. No warehouse or query cluster sits between the two.
 
@@ -13,7 +13,7 @@ This document describes how that path works, what each component does, and where
 | Path | Status on 2026-11-16 |
 |---|---|
 | Iceberg tables in an Amazon S3 table bucket, read through an Aura **AWS S3 Tables** data source | In production. |
-| Iceberg tables behind the AWS Glue Data Catalog | The Data Importer connector for Glue exists. Graph Engine does not implement it yet. |
+| Iceberg tables behind the AWS Glue Data Catalog | The Virtual Graph connector does not connect directly to the AWS Glue Catalog database. The user supplies the connection details to the tables, as in the S3 Tables route. Neo4j plans direct catalog support only if customers ask for it. |
 | Generic Iceberg REST catalog | Supported in the core database through DuckDB. No Aura data source exists for it. |
 | Self-managed Enterprise Edition with DuckDB and an Iceberg catalog | Works with the DuckDB JDBC driver on the classpath. |
 
@@ -21,27 +21,13 @@ This document describes how that path works, what each component does, and where
 
 ![Architecture overview. Cypher clients connect over Bolt to an Aura Virtual Graph instance. Inside it, the Graph Engine sends SQL over JDBC to an embedded DuckDB, which reads Iceberg tables from Amazon S3 Tables. Aura, below, discovers the schema and creates the instance.](images/architecture-overview.svg)
 
-The diagram has two halves. The top half is the data path. Clients reach the Virtual Graph instance over Bolt. The Graph Engine inside the instance turns Cypher into SQL and hands it to an embedded DuckDB, and DuckDB reads Iceberg tables from the S3 table bucket with the user's AWS credentials. The bottom half is Aura. During setup, Aura reads table and column metadata from the same bucket. It then creates and configures the instance.
-
-Three flows run across those components. Each has its own diagram.
+The diagram has two halves. The top half is the data path. Clients reach the Virtual Graph instance over Bolt. The Graph Engine inside the instance turns Cypher into SQL and hands it to an embedded DuckDB, and DuckDB reads Iceberg tables from the S3 table bucket with the user's AWS credentials. The bottom half is Aura. During setup, a schema job in Aura's Data Importer reads table and column metadata from the same bucket. The model editor uses that metadata to propose a graph model. Aura then creates the instance and hands it the saved model and credentials.
 
 ### Query flow
 
 ![Query flow. A Cypher query goes from the client to the Graph Engine, which parses it, builds a relational AST, renders DuckDB SQL, and sends it over JDBC to embedded DuckDB. DuckDB reads Iceberg tables from S3 Tables and streams rows back to be shaped into graph results.](images/flow-query.svg)
 
 A Cypher query enters over Bolt, becomes SQL inside the Graph Engine, and runs in the embedded DuckDB. DuckDB reads Iceberg data from S3 Tables. Rows come back through JDBC and are shaped into nodes and relationships. [Following one query](#following-one-query) walks through the same path with a concrete example.
-
-### Setup flow
-
-![Setup flow. The user adds an AWS S3 Tables data source in the Aura console. Data Importer runs a schema job against S3 Tables and returns table and column metadata. After the user saves the model, Aura creates and starts the instance.](images/flow-setup.svg)
-
-The Aura console collects a table bucket ARN, a namespace, and AWS credentials. A schema job in Data Importer reads table and column metadata so the model editor can propose a graph model. The saved model and credentials are handed to the Virtual Graph instance.
-
-### Identity flow
-
-![Identity flow. The user assumes a read-only IAM role and pastes the temporary key, secret, session token, and region into the Aura data source. Aura stores them for the instance. The Graph Engine builds a DuckDB AWS secret from them, and S3 Tables authorizes each read against the IAM policy.](images/flow-identity.svg)
-
-One set of AWS credentials, supplied by the user, authorizes every read. Neo4j does not add row-level or traversal-level access rules on top. [Identity and access](#identity-and-access) lists the policy actions and the credential types.
 
 ## Components and their roles
 
@@ -55,12 +41,12 @@ The setup in this repo creates the bucket and namespace, loads five Finance Geni
 
 ### Catalog access routes
 
-An Iceberg catalog tells an engine where each table's metadata lives. Three routes reach S3-hosted Iceberg tables.
+An Iceberg catalog tells an engine where each table's metadata lives. Three routes reach Iceberg tables in Amazon S3 Tables.
 
 | Route | How it connects | Status |
 |---|---|---|
 | S3 Tables | The engine attaches the table bucket ARN directly. Access goes through the S3 Tables Iceberg REST endpoint. | Implemented in Graph Engine and in the Data Importer connectors. In the Aura console. |
-| AWS Glue Data Catalog | The engine attaches a Glue catalog by account ID, catalog ID, and database. S3 Tables buckets also appear in Glue as the federated catalog `s3tablescatalog`. | Connector datasource exists. Graph Engine does not implement it. |
+| AWS Glue Data Catalog | The engine attaches a Glue catalog by account ID, catalog ID, and database. S3 Tables buckets also appear in Glue as the federated catalog `s3tablescatalog`. | The Virtual Graph connector does not connect directly to the Glue Catalog database. The user supplies the connection details to the tables. Direct catalog support comes only if customers ask for it. |
 | Generic Iceberg REST | The engine attaches any Iceberg REST catalog. | Supported in the core database. Untested in the connectors. No Aura data source. |
 
 ### DuckDB, embedded
@@ -178,7 +164,7 @@ The `schema` value is the namespace inside the table bucket.
 
 ## Identity and access
 
-Authentication happens against AWS. The secret in `secret.json` is one of two types.
+Authentication happens against AWS. One set of credentials, supplied by the user, authorizes every read. The secret in `secret.json` is one of two types.
 
 ```json
 { "type": "aws.key", "keyId": "AKIA...", "secret": "...", "sessionToken": "..." }
@@ -194,7 +180,7 @@ Authentication happens against AWS. The secret in `secret.json` is one of two ty
 
 The Aura form accepts only the key, secret, session token, and region. The documentation for `aws.chain` comes from the self-managed description.
 
-The existing read-only policy in [aura-s3tables-read.json](../aws/aura-s3tables-read.json) grants these S3 Tables actions on the bucket and its tables.
+The read-only policy in [aura-s3tables-read.json](../aws/aura-s3tables-read.json) grants these S3 Tables actions on the bucket and its tables.
 
 | Action | Purpose |
 |---|---|
@@ -214,7 +200,7 @@ Every Aura user queries as a reader. Only some project roles can create, change,
 
 ### Observed AWS calls
 
-DuckDB reaches the bucket through the S3 Tables Iceberg REST endpoint. In this test, AWS CloudTrail recorded four kinds of read-only management call from Aura:
+DuckDB reaches the bucket through the S3 Tables Iceberg REST endpoint. In a test of the setup in this repo, AWS CloudTrail recorded four kinds of read-only management call from Aura:
 
 - `s3tables:GetTableBucket`
 - `s3tables:ListNamespaces`

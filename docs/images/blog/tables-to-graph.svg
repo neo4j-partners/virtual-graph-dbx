@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500" role="img" aria-labelledby="t d">
+  <title id="t">Tables to graph model</title>
+  <desc id="d">Four Iceberg tables in Amazon S3 Tables map to a graph model. Each row of the accounts table becomes an Account node. Each row of the merchants table becomes a Merchant node. Each row of account_links becomes a TRANSFERRED_TO relationship between two Account nodes. Each row of transactions becomes a TRANSACTED_WITH relationship from an Account node to a Merchant node.</desc>
+  <defs>
+    <marker id="map" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6B7280"/>
+    </marker>
+    <marker id="amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#D97706"/>
+    </marker>
+    <marker id="purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1000" height="500" fill="#FFFFFF"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1F2937">
+
+    <!-- Column headings -->
+    <text x="165" y="42" font-size="19" font-weight="700" text-anchor="middle">Tables in Amazon S3 Tables</text>
+    <text x="840" y="42" font-size="19" font-weight="700" text-anchor="middle">Graph model in Aura</text>
+
+    <!-- Mapping arrows, one per table -->
+    <g stroke="#6B7280" stroke-width="1.75" stroke-dasharray="6 5" fill="none">
+      <line x1="298" y1="114" x2="776" y2="114" marker-end="url(#map)"/>
+      <line x1="298" y1="218" x2="540" y2="218" marker-end="url(#map)"/>
+      <line x1="298" y1="322" x2="634" y2="322" marker-end="url(#map)"/>
+      <line x1="298" y1="426" x2="776" y2="426" marker-end="url(#map)"/>
+    </g>
+    <g font-size="14" fill="#6B7280" text-anchor="middle">
+      <text x="418" y="104">each row = one node</text>
+      <text x="418" y="208">each row = one relationship</text>
+      <text x="418" y="312">each row = one relationship</text>
+      <text x="418" y="416">each row = one node</text>
+    </g>
+
+    <!-- Table: accounts -->
+    <rect x="40" y="70" width="250" height="88" rx="8" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1.5"/>
+    <path d="M40,102 v-24 a8,8 0 0 1 8,-8 h234 a8,8 0 0 1 8,8 v24 z" fill="#2563EB"/>
+    <text x="56" y="92" font-size="16" font-weight="700" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">accounts</text>
+    <text x="56" y="124" font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">account_id</text>
+    <text x="276" y="124" font-size="12" fill="#6B7280" text-anchor="end">node ID</text>
+    <text x="56" y="147" font-size="14" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">...</text>
+
+    <!-- Table: account_links -->
+    <rect x="40" y="174" width="250" height="88" rx="8" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1.5"/>
+    <path d="M40,206 v-24 a8,8 0 0 1 8,-8 h234 a8,8 0 0 1 8,8 v24 z" fill="#D97706"/>
+    <text x="56" y="196" font-size="16" font-weight="700" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">account_links</text>
+    <text x="56" y="228" font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">src_account_id</text>
+    <text x="276" y="228" font-size="12" fill="#6B7280" text-anchor="end">from node</text>
+    <text x="56" y="251" font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">dst_account_id</text>
+    <text x="276" y="251" font-size="12" fill="#6B7280" text-anchor="end">to node</text>
+
+    <!-- Table: transactions -->
+    <rect x="40" y="278" width="250" height="88" rx="8" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1.5"/>
+    <path d="M40,310 v-24 a8,8 0 0 1 8,-8 h234 a8,8 0 0 1 8,8 v24 z" fill="#7C3AED"/>
+    <text x="56" y="300" font-size="16" font-weight="700" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">transactions</text>
+    <text x="56" y="332" font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">account_id</text>
+    <text x="276" y="332" font-size="12" fill="#6B7280" text-anchor="end">from node</text>
+    <text x="56" y="355" font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">merchant_id</text>
+    <text x="276" y="355" font-size="12" fill="#6B7280" text-anchor="end">to node</text>
+
+    <!-- Table: merchants -->
+    <rect x="40" y="382" width="250" height="88" rx="8" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1.5"/>
+    <path d="M40,414 v-24 a8,8 0 0 1 8,-8 h234 a8,8 0 0 1 8,8 v24 z" fill="#059669"/>
+    <text x="56" y="404" font-size="16" font-weight="700" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">merchants</text>
+    <text x="56" y="436" font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">merchant_id</text>
+    <text x="276" y="436" font-size="12" fill="#6B7280" text-anchor="end">node ID</text>
+    <text x="56" y="459" font-size="14" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">...</text>
+
+    <!-- TRANSFERRED_TO self-loop on Account -->
+    <path d="M817.5,169.6 C790,285 660,215 787,142.2" fill="none" stroke="#D97706" stroke-width="2.5" marker-end="url(#amber)"/>
+    <text x="720" y="224" font-size="17" font-weight="700" fill="#B45309" text-anchor="end">TRANSFERRED_TO</text>
+
+    <!-- TRANSACTED_WITH from Account to Merchant -->
+    <line x1="840" y1="174" x2="840" y2="364" stroke="#7C3AED" stroke-width="2.5" marker-end="url(#purple)"/>
+    <text x="826" y="328" font-size="17" font-weight="700" fill="#6D28D9" text-anchor="end">TRANSACTED_WITH</text>
+
+    <!-- Nodes -->
+    <circle cx="840" cy="114" r="60" fill="#2563EB"/>
+    <text x="840" y="112" font-size="19" font-weight="700" fill="#FFFFFF" text-anchor="middle">Account</text>
+    <text x="840" y="134" font-size="13" fill="#DBEAFE" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">accountId</text>
+
+    <circle cx="840" cy="426" r="60" fill="#059669"/>
+    <text x="840" y="424" font-size="19" font-weight="700" fill="#FFFFFF" text-anchor="middle">Merchant</text>
+    <text x="840" y="446" font-size="13" fill="#D1FAE5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">merchantId</text>
+  </g>
+</svg>

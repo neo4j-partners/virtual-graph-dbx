@@ -191,7 +191,7 @@ One caveat applies. Whether a model range index changes a Virtual Graph's execut
 unverified. Every performance lever in [`best-practices.md`](best-practices.md) is query
 shape, warehouse size, or the connection pool. The backing tables have no B-tree index
 for a range index to translate into. That holds for Delta tables on Databricks and for
-Iceberg tables on S3. Treat these additions as a near-zero-cost way
+Iceberg tables in Amazon S3 Tables. Treat these additions as a near-zero-cost way
 to align the model with Neo4j and Aura Import best practice. They carry no measured
 speed-up. The proven levers stay the ones in
 [`best-practices.md`](best-practices.md): scalar group keys, time windows to keep result

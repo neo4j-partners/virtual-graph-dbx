@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400" role="img" aria-labelledby="t d">
   <title id="t">Neo4j Virtual Graph on AWS</title>
-  <desc id="d">Cypher clients, including the Aura console, Query, Bloom, Explore, Aura Agent and drivers, send Cypher to an Aura Virtual Graph instance. The instance translates Cypher into SQL and queries the Iceberg tables in an Amazon S3 table bucket in place.</desc>
+  <desc id="d">Cypher clients, including the Aura console, Query, Bloom, Dashboards, Aura Agents and Drivers, send Cypher to a Virtual Graph instance on Aura. The instance translates Cypher into SQL and queries the Iceberg tables in an Amazon S3 table bucket in place.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
       <path d="M0,0 L10,5 L0,10 z" fill="#6B7280"/>
@@ -18,9 +18,9 @@
       <text x="150" y="168">Aura console</text>
       <text x="150" y="200">Query</text>
       <text x="150" y="232">Bloom</text>
-      <text x="150" y="264">Explore</text>
-      <text x="150" y="296">Aura Agent</text>
-      <text x="150" y="328">drivers</text>
+      <text x="150" y="264">Dashboards</text>
+      <text x="150" y="296">Aura Agents</text>
+      <text x="150" y="328">Drivers</text>
     </g>
 
     <!-- Arrow: clients to Virtual Graph -->
@@ -29,8 +29,8 @@
 
     <!-- Virtual Graph instance -->
     <rect x="340" y="130" width="250" height="190" rx="14" fill="#F5F9FE" stroke="#2563EB" stroke-width="2.5"/>
-    <text x="465" y="205" font-size="21" font-weight="700" text-anchor="middle">Aura Virtual Graph</text>
-    <text x="465" y="231" font-size="21" font-weight="700" text-anchor="middle">instance</text>
+    <text x="465" y="205" font-size="21" font-weight="700" text-anchor="middle">Virtual Graph instance</text>
+    <text x="465" y="231" font-size="21" font-weight="700" text-anchor="middle">on Aura</text>
     <text x="465" y="270" font-size="16" font-style="italic" fill="#6B7280" text-anchor="middle">Translates Cypher into SQL</text>
 
     <!-- Arrow: Virtual Graph to S3 Tables -->

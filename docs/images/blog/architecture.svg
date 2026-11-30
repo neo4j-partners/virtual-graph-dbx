@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 612" width="1000" height="612" role="img" aria-labelledby="t d">
   <title id="t">Virtual Graph architecture</title>
-  <desc id="d">Applications, agents, notebooks, and BI tools send Cypher or GQL to a Virtual Graph instance on Neo4j Aura, which pushes filters down to Snowflake, Databricks, Google BigQuery, and Amazon S3 Tables.</desc>
+  <desc id="d">Applications, agents, notebooks, and BI tools send Cypher to a Virtual Graph instance on Aura, which sends SQL to Snowflake, Databricks, Google BigQuery, and Amazon S3 Tables.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
       <path d="M0,0 L10,5 L0,10 z" fill="#6B7280"/>
@@ -24,11 +24,11 @@
     </g>
 
     <line x1="500" y1="154" x2="500" y2="210" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-    <text x="516" y="188" font-size="16" font-style="italic" fill="#6B7280">Cypher / GQL</text>
+    <text x="516" y="188" font-size="16" font-style="italic" fill="#6B7280">Cypher</text>
 
     <!-- Virtual Graph instance -->
     <rect x="50" y="212" width="900" height="230" rx="14" fill="#F5F9FE" stroke="#2563EB" stroke-width="2"/>
-    <text x="80" y="250" font-size="20" font-weight="700">Virtual Graph on Neo4j Aura</text>
+    <text x="80" y="250" font-size="20" font-weight="700">Virtual Graph instance on Aura</text>
 
     <g text-anchor="middle">
       <rect x="80" y="272" width="260" height="140" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
@@ -38,7 +38,7 @@
 
       <rect x="370" y="272" width="260" height="140" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
       <text x="500" y="334" font-size="18" font-weight="700">Query translator</text>
-      <text x="500" y="362" font-size="15" font-style="italic" fill="#6B7280">Pushes down or computes here</text>
+      <text x="500" y="362" font-size="15" font-style="italic" fill="#6B7280">Translates Cypher into SQL</text>
 
       <rect x="660" y="272" width="260" height="140" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
       <text x="790" y="334" font-size="18" font-weight="700">Graph compute layer</text>
@@ -46,7 +46,7 @@
     </g>
 
     <line x1="500" y1="442" x2="500" y2="500" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-    <text x="516" y="477" font-size="16" font-style="italic" fill="#6B7280">Pushed down: filters</text>
+    <text x="516" y="477" font-size="16" font-style="italic" fill="#6B7280">SQL</text>
 
     <!-- Sources -->
     <g font-size="18" font-weight="700" text-anchor="middle">
