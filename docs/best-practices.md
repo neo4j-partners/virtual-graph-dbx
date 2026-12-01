@@ -3,7 +3,7 @@
 How to write Cypher that runs well on the Finance Genie Virtual Graph. Aura
 compiles Cypher into SQL and pushes most of the work down to the backing Databricks SQL
 warehouse, so the rules here are about helping that translation push work down to
-Databricks instead of dragging rows back to the graph engine.
+Databricks instead of dragging rows back to Virtual Graph.
 
 The working fraud queries this guide draws on are the demo set in
 [`finding-fraud.md`](finding-fraud.md). The warm-up and visualization queries are in
@@ -23,14 +23,14 @@ Cypher query will not run.
 ## How the Virtual Graph works
 
 - **Translation.** Most of a Cypher query becomes SQL over Databricks, with
-  graph-specific work handled by the engine. Only a subset of Cypher is
+  graph-specific work handled by Virtual Graph. Only a subset of Cypher is
   supported, so a query written for a loaded Aura graph rarely runs verbatim. The
   reference forms in the appendix show the gap.
 - **The shared query shape.** Filter, group, and apply thresholds in the query, then order
   and limit in Cypher. Row-level filters such as a time window, an amount range, or an
   account-id anchor push down to Databricks. A `GROUP BY` pushes down when every group key
-  is a scalar property and the threshold sits in a second `WITH`. Thresholds run in the
-  graph engine over the groups the warehouse returns. So do an `ORDER BY` and `LIMIT` that
+  is a scalar property and the threshold sits in a second `WITH`. Thresholds run in
+  Virtual Graph over the groups the warehouse returns. So do an `ORDER BY` and `LIMIT` that
   follow an aggregating `WITH`. On a traversal, the sort and the limit push into the SQL. Almost every
   adaptation in this guide follows from that split.
 - **Property mapping.** Relationship and node properties exist only if they were mapped
@@ -58,15 +58,15 @@ A few terms used throughout:
 - **Pushdown:** Pushdown means the aggregation runs on Databricks as a SQL `GROUP BY`. The
   warehouse then returns one row per group.
 - **Raw rows:** When the `GROUP BY` does not push down, the warehouse returns one row per
-  matched pattern. The graph engine then does the counting and summing itself.
+  matched pattern. Virtual Graph then does the counting and summing itself.
 - **Cardinality:** Cardinality is how many rows a query touches or returns. High
   cardinality means a lot of rows.
 
-**Cost center 1: rows shipped into the graph engine.** The largest cost is how many rows
-the warehouse returns to the graph engine, plus the engine's work on them. Warehouse
+**Cost center 1: rows shipped into Virtual Graph.** The largest cost is how many rows
+the warehouse returns to Virtual Graph, plus the work Virtual Graph does on them. Warehouse
 execution is a small part of the wall time. Uncached pushed aggregations took 150 to 600ms
 of warehouse execution on this data. An earlier form of query 10 got 11,151,853 raw rows
-back from the warehouse result cache in 2ms, then spent 208s in the engine. Its pushed
+back from the warehouse result cache in 2ms, then spent 208s in Virtual Graph. Its pushed
 form returns 24,319 groups and finishes in about 1s.
 
 **Cost center 2: rows returned to the client.** Every result row also travels back over
@@ -93,7 +93,7 @@ that measured it. The rules come from the SQL text of each statement in
 Every group key must be a scalar property such as `a.accountId`. A node such as `a`, a
 relationship such as `t`, or a function such as `date(t.txnTimestamp)` used as a group
 key keeps the `GROUP BY` out of the SQL. The warehouse then returns every matching row,
-and the engine groups them.
+and Virtual Graph groups them.
 
 The cost of that mistake grows with the number of matches. The structuring query matches
 only 200 transfers. Its node-grouped form, `WITH src, count(t) ...`, returns the same rows
@@ -135,7 +135,7 @@ Query 9 is the one exception in the demo. It groups on `date(t.txnTimestamp)`, w
 not push down, so it ships all 250,000 purchases. It runs in 5 to 9s on Databricks and
 about 172s on S3 Tables. On Databricks, an
 epoch-day key written as `toInteger(t.txnTimestamp) / 86400` does push down. It returns
-208,127 groups, but it takes about 35s. The engine ingests the arrays from
+208,127 groups, but it takes about 35s. Virtual Graph ingests the arrays from
 `collect(DISTINCT ...)` slowly, so a pushed `collect` over many groups can cost more than
 the raw rows. Time both forms when a query collects. `toInteger()` on a timestamp fails on
 S3 Tables. The portable epoch-day key is `t.txnEpochSeconds / 86400`.
@@ -218,13 +218,13 @@ A threshold on the aggregating `WITH` also pushes when that `WITH` holds an expr
 an aggregate, such as `round(sum(t.amount), 2)`. Do not rely on it. Dropping that column
 silently stops the push. Every demo query uses the second `WITH`.
 
-The threshold itself never reaches the SQL. The warehouse returns every group, and the
-graph engine applies the `WHERE`. `ORDER BY` and `LIMIT` after an aggregating `WITH` do
-not reach the warehouse either. The captured SQL is byte-identical with or without them. The engine
+The threshold itself never reaches the SQL. The warehouse returns every group, and
+Virtual Graph applies the `WHERE`. `ORDER BY` and `LIMIT` after an aggregating `WITH` do
+not reach the warehouse either. The captured SQL is byte-identical with or without them. Virtual Graph
 sorts and trims the groups afterward as a post-processing step. Add a secondary sort key
 such as `accountId` so rows that tie at the `LIMIT` cutoff come back in a fixed order.
 Every demo fraud query does this. At tens of thousands of grouped rows that step is cheap.
-The engine trims before the engine-to-client leg, so a top-N sends fewer rows over the
+Virtual Graph trims before sending rows to the client, so a top-N sends fewer rows over the
 wire. Only a filter or an anchor reduces warehouse work. A `LIMIT` on an aggregation does
 not.
 
@@ -330,7 +330,7 @@ A two-hop join can match far more rows than either relationship table holds. Que
 pattern matches 11,151,853 transfer pairs out of 300,000 transfers. When the aggregation
 pushes down, the warehouse does that join and returns only the groups. Query 10 then runs
 in about 1s, and the pass-through mule query in 1 to 2s. When it does not push down,
-every match crosses into the graph engine. On a two-hop join, check the pushdown first.
+every match crosses into Virtual Graph. On a two-hop join, check the pushdown first.
 Bound or anchor the pattern when the result itself is large.
 
 A two-hop pattern also matches once per combination of edges. The round-trip query binds
@@ -387,7 +387,7 @@ follow from the patterns above.
 - **Compute time gaps on the epoch column.**
   `avg(tOut.transferEpochSeconds - tIn.transferEpochSeconds)` is plain integer arithmetic,
   so it pushes down with its `GROUP BY`. `avg(duration.inSeconds(...))` returns correct
-  values, but it runs in the engine and keeps the `GROUP BY` out of the SQL. Reading
+  values, but it runs in Virtual Graph and keeps the `GROUP BY` out of the SQL. Reading
   `.epochMillis` or `.epochSeconds` off a timestamp property raises the `01N52`
   unknown-property warning. Query 10 uses the epoch-column form and converts the seconds
   to hours client-side. Every transfer timestamp in this data is a whole second, so the
@@ -397,7 +397,7 @@ follow from the patterns above.
   `WITH src, dst, t, t.transferEpochSeconds * 1000 AS transferTimestampMs`, then pass
   `transferTimestampMs` in `relationshipProperties`. Every transfer timestamp is a whole
   second, so the values equal `epochMillis`. An expression inside the projection's config
-  map runs in the engine, so bind the value in the `WITH`. On Databricks,
+  map runs in Virtual Graph, so bind the value in the `WITH`. On Databricks,
   `toInteger(t.transferTimestamp)` inside the config map failed with `22N38`. See
   [`gds-guide.md`](gds-guide.md).
 - **Move node-property predicates to a leading `WHERE`.** `WHERE a.balance > 0` belongs
@@ -430,7 +430,7 @@ subject to change, so recheck that page and retest when a query fails.
 | Null and existence checks | `IS NULL` and `IS NOT NULL` both run. The official page says such checks always fail, but they run here. The tested column has no nulls, so full null semantics were not exercised. |
 | `range()` | `RETURN range(1, 3)` runs on its own. The official page lists `range()` as unsupported. With a `MATCH` in the same query it fails with `42NG1: Unsupported parameter type List`. |
 | Property plus aggregate on the same node | `MATCH (a:Account) RETURN a.region, count(a) AS c ORDER BY c DESC LIMIT 10` runs and returns the six regions. The official page says this form fails. |
-| `UNION` / `UNION ALL` | Each branch runs as its own pushed warehouse statement and the engine concatenates the results. Verified with a two-label count and used by the cycles recipe. |
+| `UNION` / `UNION ALL` | Each branch runs as its own pushed warehouse statement and Virtual Graph concatenates the results. Verified with a two-label count and used by the cycles recipe. |
 | Plain comparisons in `WHERE` | Numeric comparisons, `abs()`, arithmetic on amounts, `timestamp >= timestamp`, `timestamp >= $param`, `timestamp >= datetime("2020-01-01T00:00:00Z")`. |
 | `toInteger()` on a timestamp | On Databricks it returns epoch seconds, in `RETURN`, in a `WITH`, and in `WHERE`. On S3 Tables it fails with `50NG0`, because DuckDB rejects the timestamp-to-`BIGINT` cast. Stock Cypher rejects `toInteger()` on a temporal value. Use the integer `transferEpochSeconds` and `txnEpochSeconds` properties instead. `o.transferEpochSeconds - i.transferEpochSeconds < 86400` filters to a 24-hour gap. |
 | Temporal projection in `RETURN` | `date(timestamp)`, `duration.inSeconds(...)` and `duration.between(...)`. The `.epochMillis` and `.epochSeconds` properties also run, but they raise the `01N52` warning. `duration.inSeconds` inside an aggregate, or `date()` as a group key, keeps the `GROUP BY` out of the SQL. See [Adaptation recipes](#adaptation-recipes). |
@@ -525,7 +525,7 @@ one names the form to use instead.
   [Pattern 2](#pattern-2-count-distinct-values-on-the-server).
 - **A node or relationship as a group key.** `WITH mule, count(*) ...` or
   `WITH muleId, tIn, ...` keeps the `GROUP BY` out of the SQL, so every match crosses
-  into the graph engine. Query 10 in that form took 208s. Group on scalar properties such
+  into Virtual Graph. Query 10 in that form took 208s. Group on scalar properties such
   as `mule.accountId` and `tIn.linkId`, per
   [Pattern 1](#pattern-1-group-by-scalar-keys).
 - **A threshold on the aggregating `WITH`.** `WITH k, count(t) AS c WHERE c >= 100` keeps

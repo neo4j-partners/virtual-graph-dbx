@@ -8,7 +8,7 @@ Time arithmetic now uses one query form on both Databricks and S3 Tables.
 
 - On S3 Tables, Aura reads Iceberg through embedded DuckDB. It translates `toInteger(t.transferTimestamp)` to `CAST AS BIGINT`. DuckDB rejects that cast for every timestamp type, so the query fails with `50NG0 ... Conversion Error: Unimplemented type for cast (TIMESTAMP WITH TIME ZONE -> BIGINT)`.
 - `toFloat()` on a timestamp emits `CAST AS DOUBLE PRECISION`, and DuckDB rejects that too.
-- `.epochSeconds`, `.epochMillis`, `duration.inSeconds(...)` and `duration.between(...)` return correct values on S3 Tables. They run in the engine, so a `GROUP BY` over them does not push down. The accessors also raise the `01N52` warning.
+- `.epochSeconds`, `.epochMillis`, `duration.inSeconds(...)` and `duration.between(...)` return correct values on S3 Tables. They run in Virtual Graph, so a `GROUP BY` over them does not push down. The accessors also raise the `01N52` warning.
 - On Databricks, `toInteger()` on a timestamp works and pushes down.
 
 **New columns and properties**
@@ -37,7 +37,7 @@ The latest Virtual Graph update is a big step forward. We re-ran every demo, sup
 **Faster queries across the board**
 
 - A full scan of the 300,000-row transfer relationship now aggregates in 3.6s. It used to take 40 to 45s.
-- Grouping by a whole node is now fast. The structuring query runs in 1.1s, down from about 38s. The new-account velocity query runs in 1.3s, down from about 985s. A node group key still keeps the `GROUP BY` out of the SQL, so the graph engine does the grouping. The demo queries group by scalar ids, which push the `GROUP BY` down.
+- Grouping by a whole node is now fast. The structuring query runs in 1.1s, down from about 38s. The new-account velocity query runs in 1.3s, down from about 985s. A node group key still keeps the `GROUP BY` out of the SQL, so Virtual Graph does the grouping. The demo queries group by scalar ids, which push the `GROUP BY` down.
 - `count(DISTINCT ...)` is now fast. A 7-day window takes 2.0s, down from more than 5 minutes.
 - An unanchored four-hop traversal with `LIMIT 25` returns in 2.4s, down from about 14s.
 - Each of the 15 `basic` queries finishes in 0.4 to 2.0s.
@@ -45,7 +45,7 @@ The latest Virtual Graph update is a big step forward. We re-ran every demo, sup
 
 **TIMESTAMP results are no longer slow**
 
-- The engine no longer makes a `current_timezone()` round trip for each TIMESTAMP value. Warehouse query history still shows one `SELECT current_timezone()` of about 60ms after each query that returns TIMESTAMP columns. A 210,289-row result triggered only one.
+- Virtual Graph no longer makes a `current_timezone()` round trip for each TIMESTAMP value. Warehouse query history still shows one `SELECT current_timezone()` of about 60ms after each query that returns TIMESTAMP columns. A 210,289-row result triggered only one.
 - Queries that return relationships or timestamp columns now come back in under 2s at 25 rows.
 
 **The slow fraud queries now finish**
@@ -59,7 +59,7 @@ The latest Virtual Graph update is a big step forward. We re-ran every demo, sup
 - A HAVING-style `WHERE` on an aggregate alias now works, so threshold filters can stay in Cypher. On the aggregating `WITH` itself, it keeps the `GROUP BY` out of the SQL. In a second `WITH`, the `GROUP BY` pushes down.
 - `IS NULL`, `IS NOT NULL`, and `range()` now work.
 - Returning a node property alongside an aggregate of that node works.
-- Error messages are more specific. The engine now returns `42NG1` with a reason, such as `Aggregating WITH clause is not supported`.
+- Error messages are more specific. Virtual Graph now returns `42NG1` with a reason, such as `Aggregating WITH clause is not supported`.
 - `OPTIONAL MATCH` now fails fast with a clear message. This matches the official coverage docs.
 
 **Safer long-running queries**
@@ -83,7 +83,7 @@ The latest Virtual Graph update is a big step forward. We re-ran every demo, sup
 
 - The `slow-gds` demo was removed. Its main failure case, the full-graph projection, now succeeds.
 - References to the classic `CALL gds.graph.project('g', 'Account', ...)` form were removed. The Cypher-projection form is the supported path.
-- The `timezone` demo was removed. The engine no longer makes the per-row `current_timezone()` round trip it measured.
+- The `timezone` demo was removed. Virtual Graph no longer makes the per-row `current_timezone()` round trip it measured.
 - The `vg-heavy` support script was removed.
 - The fraud demo now runs as one tier. `uv run vg-demo` runs queries 1-10, and the default `--timeout` is 300s.
 - Query 8, the pass-through mule, was fixed. It now uses a distinct output alias. It groups per incoming transfer first, adds a `forwardedIn` column, and counts each incoming transfer's dollars once in `volume`.

@@ -19,15 +19,15 @@ This document describes how that path works, what each component does, and where
 
 ## Architecture at a glance
 
-![Architecture overview. Cypher clients connect over Bolt to an Aura Virtual Graph instance. Inside it, the Graph Engine sends SQL over JDBC to an embedded DuckDB, which reads Iceberg tables from Amazon S3 Tables. Aura, below, discovers the schema and creates the instance.](images/architecture-overview.svg)
+![Architecture overview. Cypher clients connect over Bolt to an Aura Virtual Graph instance. Inside it, Virtual Graph sends SQL over JDBC to an embedded DuckDB, which reads Iceberg tables from Amazon S3 Tables. Aura, below, discovers the schema and creates the instance.](images/architecture-overview.svg)
 
-The diagram has two halves. The top half is the data path. Clients reach the Virtual Graph instance over Bolt. The Graph Engine inside the instance turns Cypher into SQL and hands it to an embedded DuckDB, and DuckDB reads Iceberg tables from the S3 table bucket with the user's AWS credentials. The bottom half is Aura. During setup, a schema job in Aura's Data Importer reads table and column metadata from the same bucket. The model editor uses that metadata to propose a graph model. Aura then creates the instance and hands it the saved model and credentials.
+The diagram has two halves. The top half is the data path. Clients reach the Virtual Graph instance over Bolt. Virtual Graph turns Cypher into SQL and hands it to an embedded DuckDB, and DuckDB reads Iceberg tables from the S3 table bucket with the user's AWS credentials. The bottom half is Aura. During setup, a schema job in Aura's Data Importer reads table and column metadata from the same bucket. The model editor uses that metadata to propose a graph model. Aura then creates the instance and hands it the saved model and credentials.
 
 ### Query flow
 
-![Query flow. A Cypher query goes from the client to the Graph Engine, which parses it, builds a relational AST, renders DuckDB SQL, and sends it over JDBC to embedded DuckDB. DuckDB reads Iceberg tables from S3 Tables and streams rows back to be shaped into graph results.](images/flow-query.svg)
+![Query flow. A Cypher query goes from the client to Virtual Graph, which parses it, builds a relational AST, renders DuckDB SQL, and sends it over JDBC to embedded DuckDB. DuckDB reads Iceberg tables from S3 Tables and streams rows back to be shaped into graph results.](images/flow-query.svg)
 
-A Cypher query enters over Bolt, becomes SQL inside the Graph Engine, and runs in the embedded DuckDB. DuckDB reads Iceberg data from S3 Tables. Rows come back through JDBC and are shaped into nodes and relationships. [Following one query](#following-one-query) walks through the same path with a concrete example.
+A Cypher query enters over Bolt, becomes SQL inside Virtual Graph, and runs in the embedded DuckDB. DuckDB reads Iceberg data from S3 Tables. Rows come back through JDBC and are shaped into nodes and relationships. [Following one query](#following-one-query) walks through the same path with a concrete example.
 
 ## Components and their roles
 
@@ -45,13 +45,13 @@ An Iceberg catalog tells an engine where each table's metadata lives. Three rout
 
 | Route | How it connects | Status |
 |---|---|---|
-| S3 Tables | The engine attaches the table bucket ARN directly. Access goes through the S3 Tables Iceberg REST endpoint. | Implemented in Graph Engine and in the Data Importer connectors. In the Aura console. |
+| S3 Tables | The engine attaches the table bucket ARN directly. Access goes through the S3 Tables Iceberg REST endpoint. | Implemented in Virtual Graph and in the Data Importer connectors. In the Aura console. |
 | AWS Glue Data Catalog | The engine attaches a Glue catalog by account ID, catalog ID, and database. S3 Tables buckets also appear in Glue as the federated catalog `s3tablescatalog`. | The Virtual Graph connector does not connect directly to the Glue Catalog database. The user supplies the connection details to the tables. Direct catalog support comes only if customers ask for it. |
 | Generic Iceberg REST | The engine attaches any Iceberg REST catalog. | Supported in the core database. Untested in the connectors. No Aura data source. |
 
 ### DuckDB, embedded
 
-DuckDB is the engine that touches the lakehouse. It runs in-process inside the Graph Engine, so no separate cluster exists to size, secure, or pay for. The Graph Engine reaches it through the DuckDB JDBC driver.
+DuckDB is the engine that touches the lakehouse. It runs in-process inside Virtual Graph, so no separate cluster exists to size, secure, or pay for. Virtual Graph reaches it through the DuckDB JDBC driver.
 
 - **Catalog attach:** The table bucket is attached inside DuckDB under the fixed catalog name `virtual_graph`. Every `schema.json` for S3 Tables must set `"catalog": "virtual_graph"`.
 - **Iceberg access:** DuckDB uses its Iceberg extension and either the S3 Tables path or the Iceberg REST path. DuckDB does not copy the tables into its own storage first. The engine still requires an Iceberg catalog.
@@ -66,9 +66,9 @@ ATTACH 'arn:aws:s3tables:<region>:<account-id>:bucket/<table-bucket>' AS s3_tabl
 
 Data Importer reads columns by describing each table one at a time. A large namespace therefore takes longer to discover.
 
-### Graph Engine
+### Cypher-to-SQL translation
 
-The Graph Engine is the part of the Neo4j Cypher stack that turns graph queries into SQL. It is the same engine for every source. Only the dialect changes. The pipeline has seven steps.
+Virtual Graph is the part of the Neo4j Cypher stack that turns graph queries into SQL. It works the same way for every source. Only the dialect changes. The pipeline has seven steps.
 
 1. Cypher is parsed by the standard Neo4j machinery into an AST.
 2. The AST is rewritten and simplified.
@@ -76,13 +76,13 @@ The Graph Engine is the part of the Neo4j Cypher stack that turns graph queries 
 4. A dialect chosen per target renders vendor-specific SQL. Snowflake, Databricks, BigQuery, and DuckDB each have their own rendering.
 5. New **external operators** in the Cypher runtime run that SQL over JDBC.
 6. A vendor-specific mapping turns result rows into graph values and preserves data types.
-7. Some constructs finish in the engine. All predicates are pushed down.
+7. Some constructs finish in Virtual Graph. All predicates are pushed down.
 
 Three properties follow from that design.
 
 - **Predicates and joins push into SQL.** `EXPLAIN` shows a `GRAPH ENGINE` runtime with an `External` operator that holds the generated SQL. Window functions and common table expressions carry much of the work.
 - **Quantified path patterns become recursive CTEs.** A pattern such as `{1,10}` over a transfer chain renders as `WITH RECURSIVE`. Property filters and relationship-uniqueness predicates sit inside the recursion, which prunes early.
-- **Nothing persists.** The engine queries, builds a graph from the rows, and returns it. The graph is gone when the query ends. There is no ETL and no cache.
+- **Nothing persists.** Virtual Graph queries, builds a graph from the rows, and returns it. The graph is gone when the query ends. There is no ETL and no cache.
 
 ### Mapping files
 
@@ -103,12 +103,12 @@ MATCH (a:Account {accountId: $flagged})-[:TRANSFERRED_TO]->(:Account)-[:TRANSFER
 RETURN DISTINCT c.accountId
 ```
 
-1. The Graph Engine parses the query and resolves the labels. `:Account` maps to the `accounts` table. `TRANSFERRED_TO` maps to `account_links`.
+1. Virtual Graph parses the query and resolves the labels. `:Account` maps to the `accounts` table. `TRANSFERRED_TO` maps to `account_links`.
 2. It builds a relational AST. Each hop is a join from `account_links` back to `accounts` on the mapped source and destination keys.
 3. The DuckDB dialect renders SQL against the `virtual_graph` catalog and the namespace from `schema.json`.
 4. The external operator sends the SQL over JDBC.
 5. DuckDB reads the Iceberg metadata for each table through S3 Tables. It pushes the filter on `accountId` into the Iceberg scan. The joins run inside DuckDB.
-6. Rows stream back. The engine shapes them into `:Account` nodes and returns the result.
+6. Rows stream back. Virtual Graph shapes them into `:Account` nodes and returns the result.
 
 The hop count never changes the Cypher. It changes the number of joins in the SQL, and each join runs in the instance's DuckDB.
 

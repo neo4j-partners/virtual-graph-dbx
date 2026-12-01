@@ -436,8 +436,8 @@ A short turnaround makes the signal stronger. Each row is one account:
 `transferEpochSeconds` holds each transfer's timestamp as integer epoch seconds. The
 subtraction is plain integer arithmetic, so the data source computes the average. The
 demo converts the seconds to hours on the client and prints them as `avgTurnaroundHours`.
-`avg(duration.inSeconds(...))` returns the same hours, but it keeps the aggregation in the
-graph engine. That form took about 208 seconds. Reading `.epochMillis` off the timestamps
+`avg(duration.inSeconds(...))` returns the same hours, but it keeps the aggregation in
+Virtual Graph. That form took about 208 seconds. Reading `.epochMillis` off the timestamps
 raises an `01N52` unknown-property warning. Earlier versions used
 `toInteger(tOut.transferTimestamp)`. That form pushes down on Databricks, but it fails on
 S3 Tables, where DuckDB rejects the timestamp-to-`BIGINT` cast.

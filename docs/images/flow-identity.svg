@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 754" width="960" role="img" aria-labelledby="t d">
   <title id="t">Identity flow for Virtual Graph on AWS</title>
-  <desc id="d">A user creates a read-only IAM role, obtains temporary credentials, pastes them into the Aura data source form, the Graph Engine passes them to DuckDB, and Amazon S3 Tables authorizes every request against the role policy, which is the access boundary.</desc>
+  <desc id="d">A user creates a read-only IAM role, obtains temporary credentials, pastes them into the Aura data source form, Virtual Graph passes them to DuckDB, and Amazon S3 Tables authorizes every request against the role policy, which is the access boundary.</desc>
   <rect width="960" height="754" fill="#FFFFFF"/>
   <defs>
     <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
@@ -67,9 +67,9 @@
     <text x="462" y="266" font-size="12">Stored by Aura</text>
     <text x="462" y="282" font-size="12">for the instance</text>
 
-    <!-- 4 Graph Engine + DuckDB -->
+    <!-- 4 Virtual Graph + DuckDB -->
     <rect x="612" y="88" width="154" height="256" rx="8" fill="#E8F1FB" stroke="#2563EB" stroke-width="1.5"/>
-    <text x="628" y="124" font-size="15" font-weight="bold">Graph Engine</text>
+    <text x="628" y="124" font-size="15" font-weight="bold">Virtual Graph</text>
     <text x="628" y="146" font-size="12">Builds a DuckDB</text>
     <text x="628" y="162" font-size="12">AWS secret from</text>
     <text x="628" y="178" font-size="12">those values</text>

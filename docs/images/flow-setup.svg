@@ -123,10 +123,10 @@
     <rect x="172" y="602" width="300" height="72" rx="8" fill="#FEF9C3" stroke="#CA8A04" stroke-width="1.5"/>
     <text x="188" y="624" font-size="15" font-weight="700">Embedded DuckDB</text>
     <g font-size="12">
-      <text x="188" y="643">Graph Engine attaches the bucket</text>
+      <text x="188" y="643">Virtual Graph attaches the bucket</text>
       <text x="188" y="659">as catalog <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">virtual_graph</tspan></text>
     </g>
-    <text x="496" y="624" font-size="15" font-weight="700">Graph Engine</text>
+    <text x="496" y="624" font-size="15" font-weight="700">Virtual Graph</text>
     <g font-size="12">
       <text x="496" y="643">Translates Cypher into SQL</text>
       <text x="496" y="659">and runs it in DuckDB</text>

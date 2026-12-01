@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 608" width="960" role="img" aria-labelledby="t d">
   <title id="t">Architecture at a glance</title>
-  <desc id="d">Cypher clients connect over Bolt to an Aura Virtual Graph instance, where the Graph Engine sends SQL over JDBC to embedded DuckDB, which reads Iceberg tables in Amazon S3 Tables, while Aura handles setup and schema discovery.</desc>
+  <desc id="d">Cypher clients connect over Bolt to an Aura Virtual Graph instance, where Virtual Graph sends SQL over JDBC to embedded DuckDB, which reads Iceberg tables in Amazon S3 Tables, while Aura handles setup and schema discovery.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
       <path d="M0,0 L8,4 L0,8 z" fill="#374151"/>
@@ -26,7 +26,7 @@
     <text x="252" y="100" font-size="12" fill="#6B7280">stateless pod, one per graph</text>
 
     <rect x="252" y="118" width="330" height="112" rx="8" fill="#E8F1FB" stroke="#2563EB" stroke-width="1.5"/>
-    <text x="268" y="144" font-size="15" font-weight="700">Graph Engine</text>
+    <text x="268" y="144" font-size="15" font-weight="700">Virtual Graph</text>
     <text x="268" y="166">Cypher parse, rewrite, relational AST</text>
     <text x="268" y="186">Dialect renders SQL</text>
     <text x="268" y="206">JDBC external operators</text>

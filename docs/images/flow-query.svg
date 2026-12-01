@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 792" width="960" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1F2937">
   <title id="t">Query flow for Neo4j Virtual Graph on AWS</title>
-  <desc id="d">One Cypher query travels over Bolt to the Graph Engine, is translated to SQL, runs in embedded DuckDB against Iceberg tables in Amazon S3 Tables, and returns to the client as graph results.</desc>
+  <desc id="d">One Cypher query travels over Bolt to Virtual Graph, is translated to SQL, runs in embedded DuckDB against Iceberg tables in Amazon S3 Tables, and returns to the client as graph results.</desc>
   <rect width="960" height="792" fill="#FFFFFF"/>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -33,7 +33,7 @@
 
   <!-- Virtual Graph instance -->
   <rect x="12" y="146" width="700" height="603" rx="8" fill="#F7FAFE" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <text x="48" y="168"><tspan font-size="15" font-weight="700">Graph Engine</tspan><tspan dx="8" font-size="12" fill="#6B7280">inside the Virtual Graph instance</tspan></text>
+  <text x="48" y="168"><tspan font-size="15" font-weight="700">Virtual Graph</tspan><tspan dx="8" font-size="12" fill="#6B7280">translates Cypher into SQL</tspan></text>
   <text x="488" y="168" font-size="15" font-weight="700">Embedded DuckDB</text>
 
   <!-- Step 2 -->
